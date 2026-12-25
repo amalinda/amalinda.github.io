@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoRa IQ Demodulator | LoRa Tools by Amalinda Gamage</title>
+<meta name="description" content="Decode every LoRa packet in an I/Q recording at any sample rate (cf32, ci16, ci8, sc16q11, SigMF), and see step by step how chirps become symbols and symbols become the payload.">
+<meta name="author" content="Amalinda Gamage">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://nws.sg/amalinda/LoRaTools/iqdemodulator/">
+<meta property="og:title" content="LoRa IQ Demodulator | LoRa Tools by Amalinda Gamage">
+<meta property="og:description" content="Decode every LoRa packet in an I/Q recording at any sample rate (cf32, ci16, ci8, sc16q11, SigMF), and see step by step how chirps become symbols and symbols become the payload.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nws.sg/amalinda/LoRaTools/iqdemodulator/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 6 L13 26 L13 6 L23 26 L23 6' fill='none' stroke='%23003d7c' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/style.css?v=80e0c4c5">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../">LoRa Tools</a>
+  <nav class="tabs" aria-label="Tools">
+    <a class="tab" href="../iqmodulator/">IQ Modulator</a>
+    <a class="tab" href="./" aria-current="page">IQ Demodulator</a>
+  </nav>
+</div></header>
+<main>
+<div class="intro">
+  <h1>LoRa IQ Demodulator</h1>
+  <p>Drop in an I/Q recording, from your SDR or the <a href="../iqmodulator/">IQ Modulator</a>, at any sample rate, and get every
+     LoRa packet in it: time, spreading factor, header, payload, CRC and CFO. Then watch, step by step, how the chirps became symbols
+     and the symbols became the payload, and click any byte to follow it back.</p>
+</div>
+
+<nav class="stepper" id="stepper" aria-label="Steps on this page">
+  <a href="#upload" class="s1"><span class="n">1</span><b>Upload IQ trace</b><span class="sub">your recording, or our example</span></a>
+  <a href="#settings" class="s2"><span class="n">2</span><b>Settings</b><span class="sub">how it was recorded</span></a>
+  <a href="#demodulate" class="s3"><span class="n">3</span><b>Demodulate</b><span class="sub">find and dechirp the frame</span></a>
+  <a href="#decode" class="s4"><span class="n">4</span><b>Decode</b><span class="sub">turn the symbols into data</span></a>
+</nav>
+
+<div class="grid">
+<section class="shade s1" id="upload">
+  <h2>Upload an IQ trace, or <button type="button" id="example">Decode an example</button></h2>
+  <label class="drop" id="drop" for="file">
+    <b>Drop an IQ file here</b> or click to choose one<br>
+    <span class="hint">cf32 / .cfile, ci16, ci8, sc16q11, or a SigMF pair (.sigmf-data with its .sigmf-meta)</span>
+  </label>
+  <input type="file" id="file" multiple hidden>
+  <p id="fileInfo" class="hint"></p>
+  <p class="hint">To make your own IQ file, you may use the <a href="../iqmodulator/">IQ Modulator</a>.</p>
+</section>
+
+<section class="shade s2" id="settings">
+  <h2>Settings</h2>
+  <div class="row"><label for="sf">Spreading factor</label>
+    <select id="sf"><option value="0">scan all, SF7 to SF12</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+  <div class="row"><label for="bw">Bandwidth</label>
+    <select id="bw"><option value="125000">125 kHz</option><option value="250000">250 kHz</option><option value="500000">500 kHz</option></select></div>
+  <div class="row"><label for="fs">Sample rate</label>
+    <div class="inline"><input type="number" id="fs" min="1" step="any" list="rates" style="width:150px"> <span class="hint">S/s</span>
+    <datalist id="rates"><option value="125000"><option value="250000"><option value="500000"><option value="1000000"><option value="1024000"><option value="1920000"><option value="2000000"><option value="2048000"><option value="2400000"><option value="4000000"><option value="8000000"></datalist></div></div>
+  <div class="row"><label for="fmt">Format</label><select id="fmt"></select></div>
+  <div class="row"><label for="offset">LoRa channel</label>
+    <div class="inline"><input type="number" id="offset" step="any" style="width:150px"> <span class="hint">Hz from the centre of the recording</span></div></div>
+  <div class="row"><span></span><span class="hint">0 if the LoRa frame is centred around 0 Hz. Otherwise, enter how far it is from 0 Hz,
+    e.g., +250000 for 250 kHz above.</span></div>
+  <div class="row"><span class="label">PHY impairments</span>
+    <div class="ticks"><label><input type="checkbox" checked disabled> Correct CFO <span class="hint">(always on)</span></label>
+      <label><input type="checkbox" id="sto" checked> Correct STO</label>
+      <label><input type="checkbox" disabled> Correct SFO <span class="hint">(not available for now)</span></label></div></div>
+  <div class="moreset">
+    <h3>More settings</h3>
+    <div class="row"><label for="tol">Bin tolerance</label>
+      <div class="inline"><input type="number" id="tol" min="0" max="64" step="1"> <span>bins</span>
+        <button type="button" class="small" id="tolDefault">Default</button> <span class="hint" id="tolNote"></span></div></div>
+    <div class="row"><span></span><span class="hint">The 7 windows of a preamble may disagree by this many bins, as noise moves a peak by a bin or two.
+       Note: a larger bin tolerance detects more frames, but it also gives more false positives, which very soon outweigh
+       the benefit. For example, on the example recording, 0 bins misses the SF7 packet and 16 bins adds two false frames.</span></div>
+    <div class="row"><label for="ldr">Low data rate opt.</label>
+      <select id="ldr" style="width:auto"><option value="-1">auto (on above 16 ms per symbol)</option><option value="1">on</option><option value="0">off</option></select></div>
+  </div>
+  <h2>Command line</h2><p class="hint" style="margin-top:-6px">The same decoding with the C tool, <code>lora_iq_demod</code>:</p><pre id="cli"></pre>
+</section>
+
+<section class="shade s3" id="demodulate">
+  <h2>Demodulate</h2>
+  <p>Pressing the button below searches for LoRa frames in the IQ trace you attached. When it finds one, demodulation
+     synchronizes with the frame and corrects the radio impairments, such as the CFO. Then it dechirps the frame and gives
+     the FFT bin index of each chirp, which we call a symbol. Decoding translates these symbols into data.</p>
+  <div class="buttons"><button class="primary" id="go" disabled>Demodulate and decode</button></div>
+  <progress id="prog" value="0" max="1" hidden></progress>
+  <div id="status" class="hint" style="margin-top:8px"></div>
+  <div id="result"></div>
+  <div class="walk" id="walk3" hidden>
+    <h2 id="demodTitle">How the packet was demodulated</h2>
+    <div class="steps" id="demodSteps"></div>
+  </div>
+</section>
+
+<section class="shade s4" id="decode">
+  <h2>Decode</h2>
+  <p>Decoding translates the symbols from demodulation into data. It needs nothing else from the recording.</p>
+  <div class="walk" id="walk4" hidden>
+    <h2 id="decodeTitle">How the packet was decoded</h2>
+    <div class="steps" id="decodeSteps"></div>
+  </div>
+</section>
+</div>
+</main>
+<footer class="construction">Under construction: may behave unexpectedly, and not yet ready for research use.</footer>
+<script type="module" src="app.js?v=80e0c4c5"></script>
+<script src="../../js/mtr.js" defer></script>
+</body>
+</html>

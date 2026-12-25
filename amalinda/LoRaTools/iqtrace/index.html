@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoRa IQ Trace Generator | LoRa Tools by Amalinda Gamage</title>
+<meta name="description" content="Write a LoRa testbed as a text trace, one line per frame, and get one I/Q file with every frame at its exact time and frequency, for a USRP or any SDR to play to a LoRa gateway.">
+<meta name="author" content="Amalinda Gamage">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://nws.sg/amalinda/LoRaTools/iqtrace/">
+<meta property="og:title" content="LoRa IQ Trace Generator | LoRa Tools by Amalinda Gamage">
+<meta property="og:description" content="Write a LoRa testbed as a text trace, one line per frame, and get one I/Q file with every frame at its exact time and frequency, for a USRP or any SDR to play to a LoRa gateway.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nws.sg/amalinda/LoRaTools/iqtrace/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 26 L13 6 L13 26 L23 6 L23 26' fill='none' stroke='%23003d7c' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/style.css?v=80e0c4c5">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../">LoRa Tools</a>
+  <nav class="tabs" aria-label="Tools">
+    <a class="tab" href="../iqmodulator/">IQ Modulator</a>
+    <a class="tab" href="../iqdemodulator/">IQ Demodulator</a>
+    <a class="tab" href="./" aria-current="page">IQ Trace Generator</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="intro">
+  <h1>LoRa IQ Trace Generator</h1>
+  <p>A tool for anyone to turn a whole LoRa testbed into one I/Q file. You write a trace, which is plain text with one line
+     for each LoRa frame. Each line gives the time the frame starts, its node, its centre frequency, SF, CR and payload, and
+     any PHY impairments. The tool places every frame at its exact time and frequency in one I/Q file, which a USRP or another
+     SDR can transmit to a LoRa gateway. The trace is the ground truth, so anyone can make the same file again and repeat a
+     test exactly.</p>
+  <p>Figure&nbsp;1 shows where each frame of your trace will be in the file, before you generate it.</p>
+</div>
+
+<div class="grid">
+<section class="shade s1">
+  <h2>Write the Trace</h2>
+  <textarea id="trace" class="tracetext" spellcheck="false" wrap="off" rows="24" aria-label="Trace"></textarea>
+  <div class="buttons"><button class="small" id="example">Load the example</button>
+    <span id="err" class="bad" hidden></span></div>
+  <p class="hint" style="margin-bottom:0">Section 4 lists every setting and option.</p>
+</section>
+
+<section class="shade s2">
+  <h2>Preview</h2>
+  <div class="summary" id="summary"></div>
+  <figure class="tfig">
+    <div class="legend tflegend"><span id="legend"></span>
+      <span class="tfzoom">Time scale <button class="small" id="zoomOut" aria-label="Shorter">−</button><button class="small" id="zoomIn" aria-label="Longer">+</button></span></div>
+    <div class="tf" id="tf">
+      <div class="tfaxis" id="tfaxis"></div>
+      <div class="tfplot" id="tfplot"></div>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <figcaption><b>Figure 1:</b> Where each frame of your trace is in the I/Q file, across the file's band. Each box is one frame,
+      as wide as its bandwidth and as long as its time on air, in the colour of its SF. Boxes that overlap are collisions.
+      Click a box to find its line.</figcaption>
+  </figure>
+</section>
+
+<section class="shade s3">
+  <h2>Generate the I/Q File</h2>
+  <div class="buttons">
+    <button class="primary" id="go" disabled>Generate and download</button>
+    <button id="cancel" hidden>Cancel</button>
+  </div>
+  <p class="hint" style="margin:10px 0 0">The file is made in your browser and written to its storage as it is made, so it may be
+    larger than memory. Then it downloads like any other file.</p>
+  <progress id="prog" value="0" max="1" hidden></progress>
+  <div id="status" style="margin-top:8px"></div>
+</section>
+
+<section class="shade s4">
+  <h2>The Trace Format</h2>
+  <h2>Settings of the I/Q file</h2>
+  <table class="packets fmt">
+    <tr><th>Setting</th><th>Value</th><th>Default</th></tr>
+    <tr><td><code>fs</code></td><td>sample rate, S/s</td><td>needed</td></tr>
+    <tr><td><code>fc</code></td><td>centre frequency, Hz</td><td>needed</td></tr>
+    <tr><td><code>format</code></td><td><code>cf32</code>, <code>ci16</code>, <code>ci8</code> or <code>sc16q11</code></td><td><code>ci16</code></td></tr>
+    <tr><td><code>length</code></td><td>length of the file, s</td><td>until the last frame ends</td></tr>
+    <tr><td><code>level</code></td><td>level of a 0 dB frame, dBFS</td><td>-20</td></tr>
+    <tr><td><code>snr</code></td><td>SNR of a 0 dB frame at 125 kHz, dB</td><td>no noise</td></tr>
+    <tr><td><code>noise</code></td><td><code>white</code> or <code>impulsive</code></td><td><code>white</code></td></tr>
+    <tr><td><code>seed</code></td><td>the same seed gives the same noise and phases</td><td>1</td></tr>
+  </table>
+
+  <h2>One line for each frame</h2>
+  <p class="hint">Time (s), node, frequency (Hz), SF (7 to 12), CR (4/5 to 4/8), payload (hex bytes, or "text"), then any options:</p>
+  <table class="packets fmt">
+    <tr><th>Option</th><th>Value</th><th>Default</th></tr>
+    <tr><td><code>dB</code></td><td>level of the frame, against a 0 dB frame</td><td>0</td></tr>
+    <tr><td><code>cfo</code></td><td>carrier frequency offset, Hz</td><td>0</td></tr>
+    <tr><td><code>sfo</code></td><td>sampling frequency offset, ppm</td><td>0</td></tr>
+    <tr><td><code>phase</code></td><td>carrier phase at the start, degrees</td><td>random, from the seed</td></tr>
+    <tr><td><code>bw</code></td><td>bandwidth, Hz</td><td>125000</td></tr>
+    <tr><td><code>preamble</code></td><td>preamble symbols</td><td>8</td></tr>
+    <tr><td><code>sync</code></td><td>sync word, hex</td><td>34</td></tr>
+    <tr><td><code>crc</code></td><td><code>on</code> or <code>off</code></td><td><code>on</code></td></tr>
+    <tr><td><code>ldr</code></td><td><code>auto</code>, <code>on</code> or <code>off</code></td><td><code>auto</code></td></tr>
+  </table>
+  <p class="hint">The time is when the first preamble chirp starts. # starts a comment.</p>
+</section>
+
+<section class="help shade s4">
+  <h2>How to use this file</h2>
+  <p>Interleaved I/Q, little-endian, with no header. <b>cf32</b> is GNU Radio's complex type.</p>
+  <ul id="howto"></ul>
+</section>
+</div>
+</main>
+<footer class="construction">Under construction: may behave unexpectedly, and not yet ready for research use.</footer>
+<script type="module" src="app.js?v=80e0c4c5"></script>
+<script src="../../js/mtr.js" defer></script>
+</body>
+</html>

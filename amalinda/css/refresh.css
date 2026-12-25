@@ -1,0 +1,91 @@
+/* Visual refresh (Dec 2026). Look only: colours, heading fonts, date tags, photo.
+   Body text font, size, line height and column widths are NOT changed, so each
+   paper's text still ends level with its photos.
+   To undo: delete the refresh.css <link> line in templates/base.html. */
+
+:root {
+	--accent: #1f3a5f;       /* deep navy for headings and rules */
+	--accent-soft: #e8eef5;  /* light tint for tags and highlights */
+	--rule: #dde3ea;
+}
+
+/* Headings: a serif face for a more academic look (fonts already on the computer, nothing downloaded) */
+h1, h4, h5 {
+	font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+	color: var(--accent);
+}
+h1 {
+	font-weight: 600;
+	letter-spacing: -.01em;
+}
+
+/* Section titles (News, Publications, Service...): thin accent underline */
+h4[id] {
+	font-weight: 600;
+	padding-bottom: .35rem;
+	border-bottom: 2px solid var(--accent);
+}
+
+/* Paper titles: accent bar on the left so each paper reads as its own block */
+h5[id] {
+	font-weight: 400;
+	margin-top: 1.75rem;
+	padding-left: .6rem;
+	border-left: 3px solid var(--accent);
+}
+h5[id] small {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	font-weight: 400;
+}
+
+/* Date and venue tags: warm bronze on cream, so they never look like (blue) links */
+code {
+	color: #6b4f2a;
+	background: #f5efe6;
+	border-radius: 3px;
+	padding: 0 .1em;
+}
+
+/* Links: same blue, with a light underline so they clearly look like links */
+a {
+	text-decoration: underline;
+	text-decoration-color: rgba(0, 119, 204, .35);
+	text-underline-offset: 2px;
+}
+a:hover, a:focus {
+	color: #005a9c;
+	text-decoration-color: currentColor;
+}
+h5[id] > code + a, #portraits a { text-decoration: none; }
+
+/* Separator lines: lighter */
+hr {
+	border-top-color: var(--rule);
+}
+
+/* Headshot: soft rounded corners and shadow. Markup and size unchanged
+   (clip-path rounds the picture inside col-md-12's padding). */
+#portraits img {
+	clip-path: inset(0 15px round 6px);
+}
+#portraits a {
+	display: block;
+	filter: drop-shadow(0 2px 6px rgba(31, 58, 95, .25));
+}
+
+/* "Further back in time..." toggles */
+summary {
+	cursor: pointer;
+	color: var(--accent);
+	font-weight: 500;
+}
+
+/* Jumping to an #anchor: soft tint instead of bright yellow */
+:target {
+	background-color: var(--accent-soft);
+}
+
+/* Footer: a little more air */
+.site-footer {
+	border-top-color: var(--rule);
+}
